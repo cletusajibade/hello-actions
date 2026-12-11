@@ -1,6 +1,6 @@
 # hello-actions (Week 13, Day 2) — live coding
 
-Day 1's `hello-docker` app plus two GitHub Actions workflows:
+-Day 1's `hello-docker` app plus two GitHub Actions workflows:
 
 | Workflow | Runs on | What it shows |
 |---|---|---|
