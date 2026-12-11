@@ -22,7 +22,7 @@ class HelloControllerTest {
     void helloCountsVisits() throws Exception {
         mvc.perform(get("/api/hello"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.greeting").value("Hello from my laptop"))
+                .andExpect(jsonPath("$.greeting").value("Hello from Mars"))
                 .andExpect(jsonPath("$.visits").isNumber());
     }
 }
