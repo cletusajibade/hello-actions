@@ -1,4 +1,4 @@
-# STEPS 4-7: a real pipeline. Tests on every push and pull request; an image only from main.
+# STEPS 4-7:  a real pipeline. Tests on every push and pull request; an image only from main.
 name: CI
 
 on:
