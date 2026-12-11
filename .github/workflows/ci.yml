@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read                    # least privilege: the token can only READ the repo by default
+  packages: write                   # this job may push images
 
 jobs:
   # ---------- Job 1: run the tests ----------
