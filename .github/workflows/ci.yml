@@ -28,7 +28,7 @@ jobs:
       - name: Run the tests
         run: mvn -B test            # a failing test = exit code 1 = red build = STOP
 
-  # ---------- Job 2: build the Docker image and push it to GitHub Container Registry ----------
+  # ---------- Job 2: build a multi-arch Docker image (amd64 + arm64) and push it to GitHub Container Registry ----------
   image:
     needs: test                     # only if "test" passed
     if: github.event_name == 'push' # not for pull requests
@@ -39,11 +39,31 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Log in to ghcr.io     # GITHUB_TOKEN is created by GitHub for every run: no secret to add
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Compute image name    # ghcr.io requires a lowercase repository name
+        id: img
+        run: echo "name=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
 
-      - name: Build and push
-        run: |
-          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
-          docker push --all-tags "$IMAGE"
+      - name: Set up QEMU           # emulates arm64 on the amd64 runner
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx  # the builder that can produce multi-platform images
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to ghcr.io     # GITHUB_TOKEN is created by GitHub for every run: no secret to add
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push (amd64 + arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64   # one tag, two architectures: Intel PCs/servers AND Apple Silicon
+          tags: |
+            ${{ steps.img.outputs.name }}:${{ github.sha }}
+            ${{ steps.img.outputs.name }}:latest
+          cache-from: type=gha                 # reuse layers from earlier runs
+          cache-to: type=gha,mode=max
